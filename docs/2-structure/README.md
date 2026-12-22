@@ -43,7 +43,7 @@ classDiagram
     Player "1" -- "0..*" Booking : makes
     HallAdministrator "1" -- "0..*" SportsHall : manages
     SportsHall "1" -- "0..*" Booking : hosts
-    Booking "1" -- "0..1" Payment : has
+    Booking "1" -- "0..1" Payment : settles
     Booking ..> BookingStatus
 ```
 
@@ -52,12 +52,12 @@ How to read it:
 - A **Player** makes any number of **Bookings** over time; each booking belongs to exactly one player.
 - A **HallAdministrator** manages any number of **SportsHalls**; each sports hall has one assigned administrator.
 - A **SportsHall** hosts any number of **Bookings**; each booking is for one sports hall.
-- A **Booking** has zero or one **Payment** (before payment is initiated, no payment record exists yet); each payment belongs to exactly one booking.
+- A **Booking** settles zero or one **Payment** (before payment is initiated, no payment record exists yet); each payment is settled by exactly one booking.
 - `/availableSlots` is **derived**: computed from the sports hall schedule and non-cancelled bookings, not stored.
 - There is **no composition** in this model: cancelling or completing a booking keeps booking and payment history instead of deleting them.
-- **Terms from Lab 1 not modeled as separate classes:** `account` is out of scope for the domain model (authentication/session concern); `time slot` is represented by `Booking.startTime`/`endTime` (`start_time`/`end_time` in ERD) and the derived `/availableSlots` attribute rather than a separate table.
+- **Terms from Lab 1 not modeled as separate classes:** `account` is out of scope for the domain model (authentication/session concern); `time slot` is represented by `Booking.startTime`/`endTime` (`start_time`/`end_time` in ERD) and the derived `/availableSlots` attribute rather than a separate table; `Payment Provider` is an external actor outside the internal domain model.
 
-A rule that the diagram cannot show: two active bookings (*Requested* or *Confirmed*) cannot overlap for the same sports hall and time interval (**BR-1**).
+Rules that the diagram cannot show: two active bookings (*Requested* or *Confirmed*) cannot overlap for the same sports hall and time interval (**BR-1**), and unpaid *Requested* bookings expire after **BR-2**.
 
 ## ERD
 
@@ -66,7 +66,7 @@ erDiagram
     players ||--o{ bookings : makes
     hall_administrators ||--o{ sports_halls : manages
     sports_halls ||--o{ bookings : hosts
-    bookings ||--o| payments : has
+    bookings ||--o| payments : settles
     players {
         integer id PK
         text name
@@ -97,7 +97,7 @@ erDiagram
     }
     payments {
         integer id PK
-        integer booking_id FK, UK
+        integer booking_id FK
         real amount
         text provider_ref
         text paid_at
@@ -105,23 +105,28 @@ erDiagram
     }
 ```
 
+> Note on constraints & rendering: `payments.booking_id` is kept as `FK` in Mermaid for stricter parser compatibility (with `||--o|` capturing the optional one-to-one cardinality), while uniqueness (at most one payment record per booking) is enforced in DDL (`UNIQUE` / `UK`) and application logic.
+
 ## From the class diagram to the ERD
 
 | In the class diagram | In the ERD | Rule used |
 |---|---|---|
 | class `Player` | table `players` | a class becomes a table; its name is plural and snake_case |
+| class `HallAdministrator` | table `hall_administrators` | a class becomes a table; its name is plural and snake_case |
+| class `SportsHall` | table `sports_halls` | a class becomes a table; its name is plural and snake_case |
+| class `Booking` | table `bookings` | a class becomes a table; its name is plural and snake_case |
+| class `Payment` | table `payments` | a class becomes a table; its name is plural and snake_case |
 | — (domain classes show no identifier) | `id PK` in every table | a table needs a primary key so other tables can reference a row |
 | `Booking.startTime` | `bookings.start_time` | camelCase attribute becomes a snake_case column |
 | `Player "1" -- "0..*" Booking` | `bookings.player_id` FK | one-to-many: the foreign key is on the "many" side |
 | `HallAdministrator "1" -- "0..*" SportsHall` | `sports_halls.administrator_id` FK | one-to-many: the foreign key is on the "many" side |
 | `SportsHall "1" -- "0..*" Booking` | `bookings.sports_hall_id` FK | one-to-many: the foreign key is on the "many" side |
-| `Booking "1" -- "0..1" Payment` | `payments.booking_id` FK, UK | optional one-to-one (`0..1`): foreign key with uniqueness on the dependent table |
-| `status : BookingStatus` | `bookings.status` | enumeration becomes a text column with a fixed set of values |
+| `Booking "1" -- "0..1" Payment` | `bookings \|\|--o\| payments` + `payments.booking_id` FK | optional one-to-one (`0..1`): foreign key on the dependent table; uniqueness is enforced in DDL (`UNIQUE`) and application logic |
+| `Booking.status : BookingStatus` | `bookings.status` | enumeration becomes a `text` column; allowed values are enforced via `CHECK` constraint or application logic |
 | `/availableSlots` | — | derived attribute: computed on read, not stored |
-| `Payment.status` | `payments.status` | text status field (allowed values such as pending/paid/failed enforced at application level) |
+| `Payment.status` | `payments.status` | plain status attribute (allowed values such as pending/paid/failed enforced at application level) |
 
-**A rule the ERD cannot express — and where it will be enforced:**
+## Rules that the keys cannot enforce
 
 - **BR-1 (no overlapping active bookings):** two active bookings (`Requested` or `Confirmed`) cannot overlap for the same sports hall and time interval — enforced in service/application logic and/or a transactional range/exclusion check.
 - **BR-2 (unpaid timeout):** a `Requested` booking is automatically cancelled if payment is not completed within 15 minutes (or before the slot starts) — enforced by a scheduled expiration job or state-machine timeout rule.
-- **One payment per booking (uniqueness):** `payments.booking_id` is constrained to be unique (`FK, UK`, verified in GitHub rendering) so at most one payment record exists per booking; stricter Mermaid parsers may require enforcing this constraint in DDL/application logic.
