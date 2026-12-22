@@ -55,6 +55,7 @@ How to read it:
 - A **Booking** has zero or one **Payment** (before payment is initiated, no payment record exists yet); each payment belongs to exactly one booking.
 - `/availableSlots` is **derived**: computed from the sports hall schedule and non-cancelled bookings, not stored.
 - There is **no composition** in this model: cancelling or completing a booking keeps booking and payment history instead of deleting them.
+- **Terms from Lab 1 not modeled as separate classes:** `account` is out of scope for the domain model (authentication/session concern); `time slot` is represented by `Booking.startTime`/`endTime` (`start_time`/`end_time` in ERD) and the derived `/availableSlots` attribute rather than a separate table.
 
 A rule that the diagram cannot show: two active bookings (*Requested* or *Confirmed*) cannot overlap for the same sports hall and time interval (**BR-1**).
 
@@ -117,8 +118,10 @@ erDiagram
 | `Booking "1" -- "0..1" Payment` | `payments.booking_id` FK, UK | optional one-to-one (`0..1`): foreign key with uniqueness on the dependent table |
 | `status : BookingStatus` | `bookings.status` | enumeration becomes a text column with a fixed set of values |
 | `/availableSlots` | — | derived attribute: computed on read, not stored |
+| `Payment.status` | `payments.status` | text status field (allowed values such as pending/paid/failed enforced at application level) |
 
 **A rule the ERD cannot express — and where it will be enforced:**
 
 - **BR-1 (no overlapping active bookings):** two active bookings (`Requested` or `Confirmed`) cannot overlap for the same sports hall and time interval — enforced in service/application logic and/or a transactional range/exclusion check.
 - **BR-2 (unpaid timeout):** a `Requested` booking is automatically cancelled if payment is not completed within 15 minutes (or before the slot starts) — enforced by a scheduled expiration job or state-machine timeout rule.
+- **One payment per booking (uniqueness):** `payments.booking_id` is constrained to be unique (`FK, UK`, verified in GitHub rendering) so at most one payment record exists per booking; stricter Mermaid parsers may require enforcing this constraint in DDL/application logic.
