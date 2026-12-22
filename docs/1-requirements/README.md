@@ -10,9 +10,7 @@
 | **Hall Administrator** | primary, a person | manage the schedule, decide on bookings, and cancel a booking |
 | **Payment Provider** | supporting, an external system | process payments for bookings |
 
-## Use case specification: UC2 Book Hall
-
-<!-- Replace the title with the number and the name of YOUR main use case — the same name as in the diagram. -->
+## Use case specification: Book Hall
 
 | Field | Content |
 |---|---|
