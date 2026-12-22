@@ -5,46 +5,101 @@
 ```mermaid
 classDiagram
     direction LR
-    class FirstClass {
-        attributeOne
-        attributeTwo
+    class Player {
+        name
+        email
+        phone
     }
-    class SecondClass {
-        attributeOne
-        status : SecondClassStatus
+    class HallAdministrator {
+        name
+        email
     }
-    class SecondClassStatus {
+    class SportsHall {
+        name
+        surfaceType
+        capacity
+        hourlyRate
+        /availableSlots
+    }
+    class Booking {
+        startTime
+        endTime
+        totalPrice
+        status : BookingStatus
+    }
+    class Payment {
+        amount
+        providerRef
+        paidAt
+        status
+    }
+    class BookingStatus {
         <<enumeration>>
-        StateOne
-        StateTwo
-        StateThree
-        StateFour
+        Requested
+        Confirmed
+        Cancelled
+        Completed
     }
-    FirstClass "1" -- "0..*" SecondClass : verb
-    SecondClass ..> SecondClassStatus
+    Player "1" -- "0..*" Booking : makes
+    HallAdministrator "1" -- "0..*" SportsHall : manages
+    SportsHall "1" -- "0..*" Booking : hosts
+    Booking "1" -- "0..1" Payment : has
+    Booking ..> BookingStatus
 ```
 
 How to read it:
 
-- _TODO: one sentence for every association, in both directions. For example: "A Supervisor offers any number of
-  Topics; a topic has exactly one supervisor."_
+- A **Player** makes any number of **Bookings** over time; each booking belongs to exactly one player.
+- A **HallAdministrator** manages any number of **SportsHalls**; each sports hall has one assigned administrator.
+- A **SportsHall** hosts any number of **Bookings**; each booking is for one sports hall.
+- A **Booking** has zero or one **Payment** (before payment is initiated, no payment record exists yet); each payment belongs to exactly one booking.
+- `/availableSlots` is **derived**: computed from the sports hall schedule and non-cancelled bookings, not stored.
+- There is **no composition** in this model: cancelling or completing a booking keeps booking and payment history instead of deleting them.
 
-A rule that the diagram cannot show: _TODO (if you have one)_
+A rule that the diagram cannot show: two active bookings (*Requested* or *Confirmed*) cannot overlap for the same sports hall and time interval (**BR-1**).
 
 ## ERD
 
 ```mermaid
 erDiagram
-    first_classes ||--o{ second_classes : verb
-    first_classes {
+    players ||--o{ bookings : makes
+    hall_administrators ||--o{ sports_halls : manages
+    sports_halls ||--o{ bookings : hosts
+    bookings ||--o| payments : has
+    players {
         integer id PK
-        text attribute_one
-        text attribute_two
+        text name
+        text email UK
+        text phone
     }
-    second_classes {
+    hall_administrators {
         integer id PK
-        integer first_class_id FK
-        text attribute_one
+        text name
+        text email UK
+    }
+    sports_halls {
+        integer id PK
+        integer administrator_id FK
+        text name UK
+        text surface_type
+        integer capacity
+        real hourly_rate
+    }
+    bookings {
+        integer id PK
+        integer player_id FK
+        integer sports_hall_id FK
+        text start_time
+        text end_time
+        real total_price
+        text status
+    }
+    payments {
+        integer id PK
+        integer booking_id FK, UK
+        real amount
+        text provider_ref
+        text paid_at
         text status
     }
 ```
@@ -53,11 +108,17 @@ erDiagram
 
 | In the class diagram | In the ERD | Rule used |
 |---|---|---|
-| class `FirstClass` | table `first_classes` | a class becomes a table; its name is plural and lower-case |
-| `FirstClass "1" -- "0..*" SecondClass` | `second_classes.first_class_id` FK | one-to-many: the foreign key is on the "many" side |
-| _TODO_ | | |
-| _TODO_ | | |
+| class `Player` | table `players` | a class becomes a table; its name is plural and snake_case |
+| — (domain classes show no identifier) | `id PK` in every table | a table needs a primary key so other tables can reference a row |
+| `Booking.startTime` | `bookings.start_time` | camelCase attribute becomes a snake_case column |
+| `Player "1" -- "0..*" Booking` | `bookings.player_id` FK | one-to-many: the foreign key is on the "many" side |
+| `HallAdministrator "1" -- "0..*" SportsHall` | `sports_halls.administrator_id` FK | one-to-many: the foreign key is on the "many" side |
+| `SportsHall "1" -- "0..*" Booking` | `bookings.sports_hall_id` FK | one-to-many: the foreign key is on the "many" side |
+| `Booking "1" -- "0..1" Payment` | `payments.booking_id` FK, UK | optional one-to-one (`0..1`): foreign key with uniqueness on the dependent table |
+| `status : BookingStatus` | `bookings.status` | enumeration becomes a text column with a fixed set of values |
+| `/availableSlots` | — | derived attribute: computed on read, not stored |
 
 **A rule the ERD cannot express — and where it will be enforced:**
 
-- _TODO_
+- **BR-1 (no overlapping active bookings):** two active bookings (`Requested` or `Confirmed`) cannot overlap for the same sports hall and time interval — enforced in service/application logic and/or a transactional range/exclusion check.
+- **BR-2 (unpaid timeout):** a `Requested` booking is automatically cancelled if payment is not completed within 15 minutes (or before the slot starts) — enforced by a scheduled expiration job or state-machine timeout rule.
