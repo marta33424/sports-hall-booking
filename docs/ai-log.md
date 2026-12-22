@@ -4,13 +4,13 @@ One short entry per lab — a few honest lines are enough.
 If you did not use AI in a lab, write one line instead: "Lab 2 — AI not used."
 Never give an AI tool passwords, keys or other people's personal data.
 
-## Lab 1 — TODO: date
+## Lab 1 — 2026-12-22
 
-| | |
+| Field | Content |
 |---|---|
-| **Tool** | _TODO: e.g. Claude, ChatGPT, Gemini, Copilot_ |
-| **What I asked** | _TODO: which files you gave it, and the prompt or a summary of it. Your own version was committed first._ |
-| **What I accepted** | _TODO: which findings, and how you checked them — e.g. against the checklist of the lab, or by rendering the diagram again_ |
-| **What I rejected, and why** | _TODO: at least one thing — an answer of an AI is a suggestion, not a fact_ |
+| **Tool** | Gemini |
+| **What I asked** | Checked my draft `use-case-diagram.puml` and `docs/1-requirements/README.md` against the checklist and naming rules. |
+| **What I accepted** | Kept `Decide on Booking` as one use case and added the `HA -- UC3` (`Cancel Booking`) link in `use-case-diagram.puml`. |
+| **What I rejected, and why** | Kept `Cancel Booking` separate from `Decide on Booking` — both are distinct user goals in my domain. |
 
 <!-- Copy the block above for Lab 2, Lab 3, Lab 4 and Lab 5. -->
