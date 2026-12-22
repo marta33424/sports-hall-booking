@@ -4,37 +4,38 @@
 
 ![Use case diagram](use-case-diagram.svg)
 
-Source: [use-case-diagram.puml](use-case-diagram.puml)
-
 | Actor | Kind | What they want from the system |
 |---|---|---|
-| **Role One** | primary, a person | _TODO_ |
-| **Role Two** | primary, a person | _TODO_ |
-| **External System** | supporting, an external system | _TODO: what the system uses it for_ |
+| **Player** | primary, a person | browse halls, book a hall, and cancel a booking |
+| **Hall Administrator** | primary, a person | manage the schedule, decide on bookings, and cancel a booking |
+| **Payment Provider** | supporting, an external system | process payments for bookings |
 
-## Use case specification: UC2 Do Something Else
+## Use case specification: UC2 Book Hall
 
 <!-- Replace the title with the number and the name of YOUR main use case — the same name as in the diagram. -->
 
 | Field | Content |
 |---|---|
-| **Primary actor** | _TODO: the actor who starts the use case_ |
+| **Primary actor** | Player |
 | **Level** | user goal |
-| **Precondition** | _TODO: what is already true before the use case starts (for example: the customer is signed in)_ |
-| **Success guarantee** | _TODO: what is true in the system after success — something you could check in the database_ |
+| **Precondition** | The player is signed in and has an active account. |
+| **Success guarantee** | A booking with status Requested is stored for the player, hall, and time slot; no overlapping active booking exists for that slot (BR-1); payment is initiated via Payment Provider. |
 
 **Main success scenario**
 
-1. _TODO: Role One does …_
-2. _TODO: System does …_
-3. _TODO_
-4. _TODO_
-5. _TODO_
+1. Player browses available sports halls and selects a hall and time slot.
+2. System shows the hall details, slot availability, and price.
+3. Player submits a booking request for the selected slot.
+4. System checks that no active booking (Requested or Confirmed) overlaps that hall and time slot (BR-1).
+5. System stores the booking with status Requested.
+6. System requests payment from Payment Provider.
+7. System shows the booking details and payment status to Player.
 
 **Extensions**
 
-- **2a.** _TODO: the condition_:
-  _TODO: what the system does. The use case continues at step … / The use case ends._
-- **4a.** _TODO_
+- **4a.** An active booking already overlaps the requested hall and time slot:
+  System refuses the booking and explains the conflict. The use case continues at step 1.
+- **6a.** Payment Provider is unavailable or payment fails:
+  System keeps the booking in Requested status with the 15-minute payment timeout (BR-2) and allows retrying payment. The use case ends.
 
-**Words used above.** _TODO (optional): every word that a reader could understand in two ways, with one meaning._
+**Words used above.** Active booking — a booking with status Requested or Confirmed. Time slot — a fixed date and start/end time for a sports hall.
