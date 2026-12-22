@@ -1,15 +1,14 @@
-# Name of Your System
+# Sports Hall Booking
 
-_TODO: 3–5 sentences. What is the system? Who uses it? Which problem does it solve — how is this done today, and
-what goes wrong?_
+The Sports Hall Booking system is a web-based platform designed for reserving indoor sports halls for games and training sessions. It is used by Players to check availability and book time slots, and by Hall Administrators to manage schedules, courts, and bookings. Today, bookings are often handled manually via phone calls or messengers, which leads to double-booked time slots, missed payment confirmations, and outdated schedules. The system solves these issues by providing real-time slot availability, automated booking tracking, and online payment integration.
 
 | | |
 |---|---|
-| **Author** | _TODO: Surname Name, group_ |
-| **Roles** | _TODO: at least two human roles_ |
-| **Main use case** | _TODO: the use case that you specify in Lab 1 and build in Lab 5_ |
-| **Entity with a life cycle** | _TODO: its name and its states, e.g. Booking: Requested → Confirmed, Cancelled or Completed_ |
-| **External system** | _TODO: its name (in the code of Lab 5 it may be simulated)_ |
+| **Author** | Магир Марта, ІПЗ-32 |
+| **Roles** | Player, Hall Administrator |
+| **Main use case** | Book Hall |
+| **Entity with a life cycle** | Booking: Requested → Confirmed, Cancelled, or Completed |
+| **External system** | Payment Provider |
 
 ## Labs
 
@@ -30,7 +29,7 @@ you find another one (a guard or a time event of your state machine in Lab 3 is 
 
 | # | Rule |
 |---|---|
-| BR-1 | _TODO: e.g. A student has at most one active application — one that is Submitted or Accepted._ |
-| BR-2 | _TODO_ |
+| BR-1 | Two active bookings (with status Requested or Confirmed) cannot overlap for the same sports hall and time slot. |
+| BR-2 | A Requested booking is automatically cancelled if payment via Payment Provider is not completed within 15 minutes (or before the slot starts). |
 
 <!-- Everything marked TODO is yours to replace. When a lab is finished, no TODO is left on its page. -->
