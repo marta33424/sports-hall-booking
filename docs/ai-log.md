@@ -19,7 +19,7 @@ Never give an AI tool passwords, keys or other people's personal data.
 |---|---|
 | **Tool** | Gemini |
 | **What I asked** | Reviewed my draft `docs/2-structure/README.md` (class diagram, ERD, mapping table, and association wording) against Lab 2 rules. |
-| **What I accepted** || **What I accepted** | Aligned the `paid by` reading in `How to read it` with the diagram and clarified the enforcement note for `BR-2`. |
+| **What I accepted** | Aligned the `paid by` reading in `How to read it` with the diagram and clarified the enforcement note for `BR-2`. |
 | **What I rejected, and why** | Kept my own domain classes, ERD structure, mapping table, and `payments.booking_id` as `FK` in Mermaid (with `UNIQUE` noted for DDL/application logic) because the design already fit the sports hall booking requirements. |
 
 <!-- Copy the block above for Lab 2, Lab 3, Lab 4 and Lab 5. -->
