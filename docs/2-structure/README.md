@@ -43,7 +43,7 @@ classDiagram
     Player "1" -- "0..*" Booking : makes
     HallAdministrator "1" -- "0..*" SportsHall : manages
     SportsHall "1" -- "0..*" Booking : hosts
-    Booking "1" -- "0..1" Payment : settles
+    Booking "1" -- "0..1" Payment : paid by
     Booking ..> BookingStatus
 ```
 
@@ -52,12 +52,12 @@ How to read it:
 - A **Player** makes any number of **Bookings** over time; each booking belongs to exactly one player.
 - A **HallAdministrator** manages any number of **SportsHalls**; each sports hall has one assigned administrator.
 - A **SportsHall** hosts any number of **Bookings**; each booking is for one sports hall.
-- A **Booking** settles zero or one **Payment** (before payment is initiated, no payment record exists yet); each payment is settled by exactly one booking.
+- A **Booking** is paid by zero or one **Payment** (before payment is initiated, no payment record exists yet); each payment pays exactly one booking.
 - `/availableSlots` is **derived**: computed from the sports hall schedule and non-cancelled bookings, not stored.
 - There is **no composition** in this model: cancelling or completing a booking keeps booking and payment history instead of deleting them.
-- **Terms from Lab 1 not modeled as separate classes:** `account` is out of scope for the domain model (authentication/session concern); `time slot` is represented by `Booking.startTime`/`endTime` (`start_time`/`end_time` in ERD) and the derived `/availableSlots` attribute rather than a separate table; `Payment Provider` is an external actor outside the internal domain model.
+- **Terms from Lab 1 not modeled as separate classes:** `account` is out of scope for the domain model (authentication/session concern); `time slot` is represented by `Booking.startTime`/`endTime` (`start_time`/`end_time` in ERD) and the derived `/availableSlots` attribute rather than a separate table; `booking request` is the request to create a `Booking` in `Requested` state; `system` is the runtime platform, not a domain class; `Payment Provider` is an external actor outside the internal domain model.
 
-Rules that the diagram cannot show: two active bookings (*Requested* or *Confirmed*) cannot overlap for the same sports hall and time interval (**BR-1**), and unpaid *Requested* bookings expire after **BR-2**.
+Rules that the diagram cannot show: two active bookings (*Requested* or *Confirmed*) cannot overlap for the same sports hall and time interval (**BR-1**), and unpaid *Requested* bookings expire after 15 minutes (**BR-2**).
 
 ## ERD
 
@@ -66,7 +66,7 @@ erDiagram
     players ||--o{ bookings : makes
     hall_administrators ||--o{ sports_halls : manages
     sports_halls ||--o{ bookings : hosts
-    bookings ||--o| payments : settles
+    bookings ||--o| payments : "paid by"
     players {
         integer id PK
         text name
@@ -105,7 +105,7 @@ erDiagram
     }
 ```
 
-> Note on constraints & rendering: `payments.booking_id` is kept as `FK` in Mermaid for stricter parser compatibility (with `||--o|` capturing the optional one-to-one cardinality), while uniqueness (at most one payment record per booking) is enforced in DDL (`UNIQUE` / `UK`) and application logic.
+> Note on constraints & rendering: `payments.booking_id` is kept as `FK` in Mermaid for stricter parser compatibility (with `||--o|` capturing the optional one-to-one cardinality), while uniqueness (at most one payment record per booking) is enforced in DDL (`UNIQUE` / `UK`) and application logic. Basic column types (`integer`, `text`, `real`) are used as in the ERD; `start_time`, `end_time`, and `paid_at` are ISO-8601 UTC strings, and `hourly_rate`, `total_price`, and `amount` are amounts in the system's currency.
 
 ## From the class diagram to the ERD
 
@@ -121,7 +121,7 @@ erDiagram
 | `Player "1" -- "0..*" Booking` | `bookings.player_id` FK | one-to-many: the foreign key is on the "many" side |
 | `HallAdministrator "1" -- "0..*" SportsHall` | `sports_halls.administrator_id` FK | one-to-many: the foreign key is on the "many" side |
 | `SportsHall "1" -- "0..*" Booking` | `bookings.sports_hall_id` FK | one-to-many: the foreign key is on the "many" side |
-| `Booking "1" -- "0..1" Payment` | `bookings \|\|--o\| payments` + `payments.booking_id` FK | optional one-to-one (`0..1`): foreign key on the dependent table; uniqueness is enforced in DDL (`UNIQUE`) and application logic |
+| `Booking "1" -- "0..1" Payment` | `bookings \|\|--o\| payments` + `payments.booking_id` FK | optional one-to-one (`0..1`, `paid by`): foreign key on the dependent table; uniqueness is enforced in DDL (`UNIQUE`) and application logic |
 | `Booking.status : BookingStatus` | `bookings.status` | enumeration becomes a `text` column; allowed values are enforced via `CHECK` constraint or application logic |
 | `/availableSlots` | — | derived attribute: computed on read, not stored |
 | `Payment.status` | `payments.status` | plain status attribute (allowed values such as pending/paid/failed enforced at application level) |
