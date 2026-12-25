@@ -6,7 +6,7 @@ The Sports Hall Booking system is a web-based platform designed for reserving in
 |---|---|
 | **Author** | Магир Марта, ІПЗ-32 |
 | **Roles** | Player, Hall Administrator |
-| **Main use case** | Book Hall |
+| **Main use case** | UC2 Book Hall |
 | **Entity with a life cycle** | Booking: Requested → Confirmed, Cancelled, or Completed |
 | **External system** | Payment Provider |
 
